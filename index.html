@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ladang — Wadah Ide, Uang, Kebiasaan &amp; Pengingat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #141b11;
+    --panel: #1d2617;
+    --panel-light: #28331f;
+    --panel-border: #34412a;
+    --accent: #d9a544;
+    --accent-soft: #edcb80;
+    --text: #ede7d9;
+    --text-dim: #a3ab93;
+    --sage: #7c9270;
+    --danger: #c0654a;
+    --radius: 14px;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: radial-gradient(1200px 800px at 85% -10%, #24301c 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: 'Work Sans', sans-serif;
+    min-height:100vh;
+    display:flex;
+  }
+  ::selection{ background: var(--accent); color:#141b11; }
+  :focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  h1,h2,h3,.display{ font-family:'Fraunces', serif; font-weight:600; letter-spacing:-0.01em; }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+
+  /* ---------- layout shell ---------- */
+  .app{ display:flex; width:100%; min-height:100vh; }
+
+  .sidebar{
+    width: 240px;
+    flex-shrink:0;
+    background: var(--panel);
+    border-right:1px solid var(--panel-border);
+    padding: 28px 18px;
+    display:flex;
+    flex-direction:column;
+    gap: 28px;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; padding: 0 4px; }
+  .brand svg{ width:26px; height:26px; flex-shrink:0; }
+  .brand-name{ font-size:1.3rem; }
+  .brand-tag{ font-size:0.72rem; color:var(--text-dim); margin-top:-2px; }
+
+  nav{ display:flex; flex-direction:column; gap:4px; }
+  .nav-btn{
+    all:unset; cursor:pointer;
+    display:flex; align-items:center; gap:10px;
+    padding: 10px 12px; border-radius: 10px;
+    color: var(--text-dim); font-size:0.92rem; font-weight:500;
+    transition: background .15s ease, color .15s ease;
+  }
+  .nav-btn svg{ width:17px; height:17px; opacity:.85; flex-shrink:0; }
+  .nav-btn:hover{ background: var(--panel-light); color: var(--text); }
+  .nav-btn.active{ background: var(--panel-light); color: var(--accent-soft); }
+  .nav-btn.active svg{ opacity:1; }
+
+  .growth-card{
+    margin-top:auto;
+    background: var(--panel-light);
+    border:1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align:center;
+  }
+  .growth-card svg{ width:56px; height:56px; }
+  .growth-label{ font-size:0.75rem; color:var(--text-dim); margin-top:6px; }
+  .growth-stage{ font-family:'Fraunces',serif; font-size:1rem; color:var(--accent-soft); margin-top:2px; }
+
+  .main{ flex:1; padding: 36px 44px; max-width: 900px; }
+  .main-header{ margin-bottom: 26px; }
+  .main-header h1{ font-size:1.7rem; margin:0 0 4px; }
+  .main-header p{ color:var(--text-dim); margin:0; font-size:0.94rem; }
+
+  .section{ display:none; animation: fade .25s ease; }
+  .section.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+  /* ---------- shared bits ---------- */
+  .card{
+    background: var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; }
+  input[type=text], input[type=number], input[type=date], select, textarea{
+    background: var(--panel-light);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-family: inherit;
+    font-size: 0.92rem;
+  }
+  input::placeholder, textarea::placeholder{ color: var(--text-dim); }
+  textarea{ resize: vertical; min-height: 60px; width:100%; }
+  button.primary{
+    all:unset; cursor:pointer;
+    background: var(--accent);
+    color: #1a1206;
+    font-weight:600;
+    padding: 9px 18px;
+    border-radius: 9px;
+    font-size:0.9rem;
+    transition: filter .15s ease;
+  }
+  button.primary:hover{ filter: brightness(1.08); }
+  button.ghost{
+    all:unset; cursor:pointer;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+    padding: 4px 8px;
+    border-radius:6px;
+  }
+  button.ghost:hover{ color: var(--danger); background: rgba(192,101,74,0.12); }
+
+  .empty{
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    padding: 22px 10px;
+    text-align:center;
+    border: 1px dashed var(--panel-border);
+    border-radius: var(--radius);
+  }
+
+  .item{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .item:last-child{ border-bottom:none; }
+  .item-main{ flex:1; }
+  .item-tag{
+    display:inline-block; font-size:0.7rem; color: var(--sage);
+    border:1px solid var(--panel-border); border-radius:6px;
+    padding: 1px 7px; margin-bottom:4px;
+  }
+  .item-date{ font-size:0.72rem; color:var(--text-dim); }
+
+  /* finance */
+  .balance-row{ display:flex; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+  .stat{ flex:1; min-width:140px; background:var(--panel); border:1px solid var(--panel-border); border-radius: var(--radius); padding:14px 16px;}
+  .stat .label{ font-size:0.75rem; color:var(--text-dim); }
+  .stat .value{ font-family:'JetBrains Mono',monospace; font-size:1.25rem; margin-top:3px; }
+  .value.pos{ color: var(--sage); }
+  .value.neg{ color: var(--danger); }
+
+  /* habits */
+  .habit-row{ display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--panel-border); }
+  .habit-row:last-child{ border-bottom:none; }
+  .habit-check{
+    width:26px; height:26px; border-radius:8px; border:1px solid var(--panel-border);
+    background: var(--panel-light); cursor:pointer; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; color:var(--accent);
+    font-size:0.9rem;
+  }
+  .habit-check.done{ background: var(--accent); color:#1a1206; border-color: var(--accent); }
+  .habit-name{ flex:1; }
+  .habit-streak{ font-size:0.78rem; color:var(--text-dim); font-family:'JetBrains Mono',monospace; }
+
+  /* reminders */
+  .reminder-row{ display:flex; align-items:flex-start; gap:10px; padding:12px 4px; border-bottom:1px solid var(--panel-border); }
+  .reminder-row:last-child{ border-bottom:none; }
+  .reminder-row.done .item-main{ text-decoration: line-through; color:var(--text-dim); }
+
+  .loading{ color:var(--text-dim); font-size:0.9rem; padding:30px 0; text-align:center; }
+
+  @media (max-width: 760px){
+    .app{ flex-direction:column; }
+    .sidebar{ width:100%; flex-direction:row; align-items:center; padding:14px 16px; gap:10px; overflow-x:auto; }
+    .brand{ display:none; }
+    nav{ flex-direction:row; }
+    .growth-card{ display:none; }
+    .main{ padding: 22px 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 21c0-6 3-9 7-10-1 5-3 9-7 10Z" fill="var(--sage)"/><path d="M12 21c0-7-3-11-8-12 1 6 3 11 8 12Z" fill="var(--accent)"/></svg>
+      <div>
+        <div class="brand-name">Ladang</div>
+        <div class="brand-tag">wadah harianmu</div>
+      </div>
+    </div>
+    <nav id="nav">
+      <button class="nav-btn active" data-section="ide">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11.2c.5.4.8 1 .8 1.6v.2h4.4v-.2c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3Z"/></svg>
+        Ide &amp; Catatan
+      </button>
+      <button class="nav-btn" data-section="uang">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.8c0-1.3 1.1-2.1 2.5-2.1s2.5.8 2.5 2c0 2.6-5 1.4-5 4 0 1.2 1.1 2 2.5 2s2.5-.8 2.5-2"/></svg>
+        Keuangan
+      </button>
+      <button class="nav-btn" data-section="kebiasaan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12a8 8 0 1 1 3 6.2"/><path d="M4 18v-4h4"/></svg>
+        Kebiasaan
+      </button>
+      <button class="nav-btn" data-section="pengingat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21c1.2 0 2.2-.8 2.4-2h-4.8c.2 1.2 1.2 2 2.4 2Z" fill="currentColor" stroke="none"/><path d="M18 16v-5a6 6 0 1 0-12 0v5l-1.5 2.2h15L18 16Z"/></svg>
+        Pengingat
+      </button>
+    </nav>
+    <div class="growth-card" id="growthCard">
+      <svg id="growthSvg" viewBox="0 0 60 60"></svg>
+      <div class="growth-label">total tanaman</div>
+      <div class="growth-stage" id="growthStage">—</div>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <div id="loadingMsg" class="loading">Menyiram data...</div>
+
+    <div id="content" style="display:none">
+
+      <section class="section active" id="sec-ide">
+        <div class="main-header">
+          <h1>Ide &amp; Catatan</h1>
+          <p>Tampung apa saja yang lewat di kepala sebelum menguap.</p>
+        </div>
+        <div class="card">
+          <div class="row" style="margin-bottom:8px">
+            <input type="text" id="ideTag" placeholder="Label (opsional, mis. bisnis)" style="width:190px">
+          </div>
+          <textarea id="ideText" placeholder="Tulis ide, pemikiran, atau catatan..."></textarea>
+          <div class="row" style="margin-top:10px; justify-content:flex-end">
+            <button class="primary" id="btnAddIde">Simpan ide</button>
+          </div>
+        </div>
+        <div class="card" id="ideList"></div>
+      </section>
+
+      <section class="section" id="sec-uang">
+        <div class="main-header">
+          <h1>Keuangan</h1>
+          <p>Catat pemasukan dan pengeluaran harian, ringkas tanpa ribet.</p>
+        </div>
+        <div class="balance-row">
+          <div class="stat"><div class="label">Pemasukan</div><div class="value pos mono" id="sumIn">Rp0</div></div>
+          <div class="stat"><div class="label">Pengeluaran</div><div class="value neg mono" id="sumOut">Rp0</div></div>
+          <div class="stat"><div class="label">Saldo</div><div class="value mono" id="sumNet">Rp0</div></div>
+        </div>
+        <div class="card">
+          <div class="row">
+            <select id="txType" style="width:130px">
+              <option value="in">Pemasukan</option>
+              <option value="out">Pengeluaran</option>
+            </select>
+            <input type="number" id="txAmount" placeholder="Jumlah (Rp)" style="width:150px">
+            <input type="text" id="txDesc" placeholder="Keterangan" style="flex:1; min-width:150px">
+            <button class="primary" id="btnAddTx">Tambah</button>
+          </div>
+        </div>
+        <div class="card" id="txList"></div>
+      </section>
+
+      <section class="section" id="sec-kebiasaan">
+        <div class="main-header">
+          <h1>Kebiasaan</h1>
+          <p>Centang tiap hari untuk merawat kebiasaan sampai jadi rutinitas.</p>
+        </div>
+        <div class="card">
+          <div class="row">
+            <input type="text" id="habitName" placeholder="Nama kebiasaan, mis. baca 10 menit" style="flex:1; min-width:180px">
+            <button class="primary" id="btnAddHabit">Tambah</button>
+          </div>
+        </div>
+        <div class="card" id="habitList"></div>
+      </section>
+
+      <section class="section" id="sec-pengingat">
+        <div class="main-header">
+          <h1>Pengingat</h1>
+          <p>Hal-hal yang tidak boleh terlewat, disusun ringkas.</p>
+        </div>
+        <div class="card">
+          <div class="row">
+            <input type="text" id="remText" placeholder="Yang perlu diingat..." style="flex:1; min-width:180px">
+            <input type="date" id="remDate">
+            <button class="primary" id="btnAddRem">Tambah</button>
+          </div>
+        </div>
+        <div class="card" id="remList"></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script>
+const STORAGE_KEY = 'ladang-data';
+let data = { ide: [], transaksi: [], kebiasaan: [], pengingat: [] };
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(iso){
+  try{
+    return new Date(iso).toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' });
+  }catch(e){ return iso; }
+}
+function fmtRupiah(n){
+  return 'Rp' + Math.round(n).toLocaleString('id-ID');
+}
+
+async function loadData(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if(res && res.value){
+      const parsed = JSON.parse(res.value);
+      data = Object.assign({ ide: [], transaksi: [], kebiasaan: [], pengingat: [] }, parsed);
+    }
+  }catch(e){
+    // belum ada data tersimpan, mulai dari kosong
+  }
+}
+
+async function saveData(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(data), false);
+  }catch(e){
+    console.error('Gagal menyimpan data', e);
+  }
+}
+
+/* ---------- navigasi ---------- */
+document.getElementById('nav').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.nav-btn');
+  if(!btn) return;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const sec = btn.dataset.section;
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sec-'+sec).classList.add('active');
+});
+
+/* ---------- ide ---------- */
+function renderIde(){
+  const list = document.getElementById('ideList');
+  if(data.ide.length === 0){
+    list.innerHTML = '<div class="empty">Belum ada ide tersimpan. Tulis satu di atas.</div>';
+    return;
+  }
+  list.innerHTML = data.ide.slice().reverse().map(item => `
+    <div class="item" data-id="${item.id}">
+      <div class="item-main">
+        ${item.tag ? `<div class="item-tag">${escapeHtml(item.tag)}</div><br>` : ''}
+        <div>${escapeHtml(item.text)}</div>
+        <div class="item-date">${fmtDate(item.date)}</div>
+      </div>
+      <button class="ghost" data-del-ide="${item.id}">Hapus</button>
+    </div>
+  `).join('');
+}
+document.getElementById('btnAddIde').addEventListener('click', async ()=>{
+  const text = document.getElementById('ideText').value.trim();
+  if(!text) return;
+  const tag = document.getElementById('ideTag').value.trim();
+  data.ide.push({ id: uid(), text, tag, date: todayISO() });
+  document.getElementById('ideText').value = '';
+  document.getElementById('ideTag').value = '';
+  await saveData();
+  renderIde(); renderGrowth();
+});
+document.getElementById('ideList').addEventListener('click', async (e)=>{
+  const id = e.target.dataset.delIde;
+  if(!id) return;
+  data.ide = data.ide.filter(i=>i.id!==id);
+  await saveData();
+  renderIde(); renderGrowth();
+});
+
+/* ---------- keuangan ---------- */
+function renderUang(){
+  const list = document.getElementById('txList');
+  let sumIn = 0, sumOut = 0;
+  data.transaksi.forEach(t=> t.type==='in' ? sumIn += t.amount : sumOut += t.amount);
+  document.getElementById('sumIn').textContent = fmtRupiah(sumIn);
+  document.getElementById('sumOut').textContent = fmtRupiah(sumOut);
+  const net = sumIn - sumOut;
+  const netEl = document.getElementById('sumNet');
+  netEl.textContent = fmtRupiah(net);
+  netEl.className = 'value mono ' + (net >= 0 ? 'pos' : 'neg');
+
+  if(data.transaksi.length === 0){
+    list.innerHTML = '<div class="empty">Belum ada transaksi. Tambahkan salah satu di atas.</div>';
+    return;
+  }
+  list.innerHTML = data.transaksi.slice().reverse().map(t => `
+    <div class="item" data-id="${t.id}">
+      <div class="item-main">
+        <div>${escapeHtml(t.desc || (t.type==='in' ? 'Pemasukan' : 'Pengeluaran'))}</div>
+        <div class="item-date">${fmtDate(t.date)}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px">
+        <span class="mono ${t.type==='in'?'value pos':'value neg'}" style="font-size:0.95rem">${t.type==='in'?'+':'-'}${fmtRupiah(t.amount)}</span>
+        <button class="ghost" data-del-tx="${t.id}">Hapus</button>
+      </div>
+    </div>
+  `).join('');
+}
+document.getElementById('btnAddTx').addEventListener('click', async ()=>{
+  const type = document.getElementById('txType').value;
+  const amount = parseFloat(document.getElementById('txAmount').value);
+  const desc = document.getElementById('txDesc').value.trim();
+  if(!amount || amount <= 0) return;
+  data.transaksi.push({ id: uid(), type, amount, desc, date: todayISO() });
+  document.getElementById('txAmount').value = '';
+  document.getElementById('txDesc').value = '';
+  await saveData();
+  renderUang(); renderGrowth();
+});
+document.getElementById('txList').addEventListener('click', async (e)=>{
+  const id = e.target.dataset.delTx;
+  if(!id) return;
+  data.transaksi = data.transaksi.filter(t=>t.id!==id);
+  await saveData();
+  renderUang(); renderGrowth();
+});
+
+/* ---------- kebiasaan ---------- */
+function calcStreak(doneDates){
+  const set = new Set(doneDates);
+  let streak = 0;
+  let d = new Date();
+  while(true){
+    const iso = d.toISOString().slice(0,10);
+    if(set.has(iso)){ streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+function renderKebiasaan(){
+  const list = document.getElementById('habitList');
+  if(data.kebiasaan.length === 0){
+    list.innerHTML = '<div class="empty">Belum ada kebiasaan yang dilacak.</div>';
+    return;
+  }
+  const today = todayISO();
+  list.innerHTML = data.kebiasaan.map(h => {
+    const doneToday = h.doneDates.includes(today);
+    const streak = calcStreak(h.doneDates);
+    return `
+    <div class="habit-row" data-id="${h.id}">
+      <div class="habit-check ${doneToday?'done':''}" data-toggle-habit="${h.id}">${doneToday?'✓':''}</div>
+      <div class="habit-name">${escapeHtml(h.name)}</div>
+      <div class="habit-streak">${streak} hari beruntun</div>
+      <button class="ghost" data-del-habit="${h.id}">Hapus</button>
+    </div>`;
+  }).join('');
+}
+document.getElementById('btnAddHabit').addEventListener('click', async ()=>{
+  const name = document.getElementById('habitName').value.trim();
+  if(!name) return;
+  data.kebiasaan.push({ id: uid(), name, doneDates: [] });
+  document.getElementById('habitName').value = '';
+  await saveData();
+  renderKebiasaan(); renderGrowth();
+});
+document.getElementById('habitList').addEventListener('click', async (e)=>{
+  const toggleId = e.target.dataset.toggleHabit;
+  const delId = e.target.dataset.delHabit;
+  if(toggleId){
+    const h = data.kebiasaan.find(x=>x.id===toggleId);
+    const today = todayISO();
+    if(h.doneDates.includes(today)) h.doneDates = h.doneDates.filter(d=>d!==today);
+    else h.doneDates.push(today);
+    await saveData();
+    renderKebiasaan();
+  }
+  if(delId){
+    data.kebiasaan = data.kebiasaan.filter(h=>h.id!==delId);
+    await saveData();
+    renderKebiasaan(); renderGrowth();
+  }
+});
+
+/* ---------- pengingat ---------- */
+function renderPengingat(){
+  const list = document.getElementById('remList');
+  if(data.pengingat.length === 0){
+    list.innerHTML = '<div class="empty">Belum ada pengingat.</div>';
+    return;
+  }
+  const sorted = data.pengingat.slice().sort((a,b)=> (a.date||'').localeCompare(b.date||''));
+  list.innerHTML = sorted.map(r => `
+    <div class="reminder-row ${r.done?'done':''}" data-id="${r.id}">
+      <div class="habit-check ${r.done?'done':''}" data-toggle-rem="${r.id}">${r.done?'✓':''}</div>
+      <div class="item-main">
+        <div>${escapeHtml(r.text)}</div>
+        ${r.date ? `<div class="item-date">${fmtDate(r.date)}</div>` : ''}
+      </div>
+      <button class="ghost" data-del-rem="${r.id}">Hapus</button>
+    </div>
+  `).join('');
+}
+document.getElementById('btnAddRem').addEventListener('click', async ()=>{
+  const text = document.getElementById('remText').value.trim();
+  if(!text) return;
+  const date = document.getElementById('remDate').value;
+  data.pengingat.push({ id: uid(), text, date, done:false });
+  document.getElementById('remText').value = '';
+  document.getElementById('remDate').value = '';
+  await saveData();
+  renderPengingat(); renderGrowth();
+});
+document.getElementById('remList').addEventListener('click', async (e)=>{
+  const toggleId = e.target.dataset.toggleRem;
+  const delId = e.target.dataset.delRem;
+  if(toggleId){
+    const r = data.pengingat.find(x=>x.id===toggleId);
+    r.done = !r.done;
+    await saveData();
+    renderPengingat();
+  }
+  if(delId){
+    data.pengingat = data.pengingat.filter(r=>r.id!==delId);
+    await saveData();
+    renderPengingat(); renderGrowth();
+  }
+});
+
+/* ---------- growth signature ---------- */
+function totalEntries(){
+  return data.ide.length + data.transaksi.length + data.kebiasaan.length + data.pengingat.length;
+}
+const growthSvgs = {
+  seed: `<circle cx="30" cy="42" r="5" fill="var(--accent)"/><path d="M30 42V30" stroke="var(--sage)" stroke-width="2"/>`,
+  sprout: `<path d="M30 46V24" stroke="var(--sage)" stroke-width="2.5"/><path d="M30 30c0-7 6-9 10-8-2 6-5 9-10 8Z" fill="var(--sage)"/><path d="M30 34c0-6-5-8-9-7 2 5 4 8 9 7Z" fill="var(--accent)"/>`,
+  sapling: `<path d="M30 50V18" stroke="var(--sage)" stroke-width="3"/><path d="M30 26c0-9 8-11 13-10-3 8-7 12-13 10Z" fill="var(--sage)"/><path d="M30 32c0-8-7-10-12-9 3 7 6 10 12 9Z" fill="var(--accent)"/><path d="M30 20c0-6 5-8 8-7-2 5-4 8-8 7Z" fill="var(--accent-soft)"/>`,
+  tree: `<path d="M30 54V22" stroke="#8a6a3a" stroke-width="4"/><circle cx="30" cy="20" r="15" fill="var(--sage)"/><circle cx="19" cy="28" r="10" fill="var(--accent)"/><circle cx="41" cy="28" r="10" fill="var(--accent-soft)"/>`
+};
+function renderGrowth(){
+  const n = totalEntries();
+  let stage, label;
+  if(n === 0){ stage='seed'; label='benih'; }
+  else if(n < 5){ stage='sprout'; label='tunas'; }
+  else if(n < 15){ stage='sapling'; label='pohon muda'; }
+  else { stage='tree'; label='pohon rindang'; }
+  document.getElementById('growthSvg').innerHTML = growthSvgs[stage];
+  document.getElementById('growthStage').textContent = label + ' · ' + n;
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function renderAll(){
+  renderIde(); renderUang(); renderKebiasaan(); renderPengingat(); renderGrowth();
+}
+
+(async function init(){
+  await loadData();
+  renderAll();
+  document.getElementById('loadingMsg').style.display = 'none';
+  document.getElementById('content').style.display = 'block';
+})();
+</script>
+</body>
+</html>
